@@ -1,0 +1,9 @@
+The dark theme, typography settings, combo-box control, font-size controls and
+UTF-8 INI text-catalog mechanism are adapted from Ziakun/ITNews (IT News Studio).
+Copyright and any source notices in those files remain applicable. These are
+product-owned adaptations; ITNews is not a build or runtime dependency.
+
+Qt, Ceph, QEMU and libguestfs are separately installed dependencies. Their source
+and licenses are available from https://www.qt.io/, https://ceph.io/,
+https://www.qemu.org/ and https://libguestfs.org/ respectively. This repository
+does not vendor those libraries or their runtime distributions.
