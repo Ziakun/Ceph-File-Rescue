@@ -38,5 +38,17 @@ qt_add_qml_module(CephFileRescue URI CephFileRescue VERSION 1.0 QML_FILES
     qml/AppButton.qml qml/AppComboBox.qml qml/AppTextField.qml qml/AppLabel.qml
     qml/UiTheme.qml qml/UiTypography.qml qml/FontSizeControl.qml qml/FontSizeSettingsPanel.qml)
 qt_add_resources(CephFileRescue strings PREFIX "/" FILES lng/English.ini)
+include(CTest)
+if(BUILD_TESTING)
+    find_package(Qt6 6.11.1 EXACT REQUIRED COMPONENTS Test)
+    qt_add_executable(recoveryChecks tests/recoveryChecks.cpp ${rescueSources})
+    target_include_directories(recoveryChecks PRIVATE src ${cephIncludePath} ${guestfsIncludePath})
+    target_link_libraries(recoveryChecks PRIVATE Qt6::Core Qt6::Gui Qt6::Test
+        ${radosLibrary} ${rbdLibrary} ${guestfsLibrary})
+    target_compile_options(recoveryChecks PRIVATE -Wall -Wextra -Wpedantic)
+    qt_add_resources(recoveryChecks checkStrings PREFIX "/" FILES lng/English.ini)
+    add_test(NAME recoveryChecks COMMAND recoveryChecks)
+    set_tests_properties(recoveryChecks PROPERTIES TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endif()
 include(GNUInstallDirs)
 install(TARGETS CephFileRescue RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
