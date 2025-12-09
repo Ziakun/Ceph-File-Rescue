@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="680" viewBox="0 0 1600 680" role="img" aria-labelledby="title description">
+  <title id="title">Ceph File Rescue</title>
+  <desc id="description">A focused desktop workflow: recover an existing file from an earlier Ceph RBD snapshot to your computer.</desc>
+  <defs>
+    <linearGradient id="background" x2="1" y2="1"><stop stop-color="#0a192b"/><stop offset=".55" stop-color="#12334b"/><stop offset="1" stop-color="#14294c"/></linearGradient>
+    <radialGradient id="light"><stop stop-color="#21748a" stop-opacity=".22"/><stop offset="1" stop-color="#21748a" stop-opacity="0"/></radialGradient>
+    <pattern id="grid" width="70" height="70" patternUnits="userSpaceOnUse"><path d="M70 0H0V70" fill="none" stroke="#5bded7" stroke-opacity=".05"/></pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L8 5L1 9" fill="none" stroke="#60e0d9" stroke-width="1.5"/></marker>
+  </defs>
+  <rect width="1600" height="680" rx="20" fill="url(#background)"/>
+  <rect width="1600" height="680" rx="20" fill="url(#grid)"/>
+  <ellipse cx="1270" cy="200" rx="550" ry="400" fill="url(#light)"/>
+  <g font-family="DejaVu Sans, sans-serif">
+    <rect x="76" y="64" width="6" height="34" rx="3" fill="#60e0d9"/>
+    <text x="101" y="87" fill="#60e0d9" font-size="17" font-weight="700" letter-spacing="1.2">CEPH / SNAPSHOT FILE RECOVERY</text>
+    <text x="76" y="221" fill="#f2f7fc" font-size="70" font-weight="700" letter-spacing="-2">Ceph File Rescue</text>
+    <text x="79" y="291" fill="#f2f7fc" font-size="37" font-weight="600">Bring one file back.</text>
+    <text x="79" y="355" fill="#b2c8dc" font-size="22">Open an earlier RBD snapshot.</text>
+    <text x="79" y="393" fill="#b2c8dc" font-size="22">Find the file. Save it to your computer.</text>
+    <rect x="78" y="460" width="695" height="96" rx="18" fill="#0c293a" stroke="#315c6b" stroke-width="1.5"/>
+    <text x="103" y="498" fill="#f2f7fc" font-size="20" font-weight="600">A focused graphical recovery workflow.</text>
+    <text x="103" y="530" fill="#acc4d7" font-size="18">Your running VM stays as it is.</text>
+    <g transform="translate(930 170)">
+      <circle cx="235" cy="125" r="190" fill="none" stroke="#3e99a5" stroke-opacity=".16"/>
+      <circle cx="235" cy="125" r="150" fill="none" stroke="#3e99a5" stroke-opacity=".14"/>
+      <rect x="0" y="0" width="220" height="250" rx="22" fill="#0e2b3c" stroke="#315d70" stroke-width="2"/>
+      <text x="24" y="38" fill="#60e0d9" font-size="14" font-weight="700" letter-spacing="1">EARLIER SNAPSHOT</text>
+      <g fill="none" stroke="#7aa9dc" stroke-width="2">
+        <ellipse cx="110" cy="95" rx="62" ry="17"/>
+        <path d="M48 95v75c0 23 124 23 124 0V95M48 120c0 23 124 23 124 0M48 145c0 23 124 23 124 0"/>
+      </g>
+      <text x="110" y="222" text-anchor="middle" fill="#b2c8dc" font-size="17">Ceph RBD</text>
+      <path d="M232 126H312" fill="none" stroke="#60e0d9" stroke-width="3" marker-end="url(#arrow)"/>
+      <rect x="326" y="54" width="196" height="250" rx="22" fill="#0e2b3c" stroke="#315d70" stroke-width="2"/>
+      <text x="350" y="93" fill="#ffc76d" font-size="14" font-weight="700" letter-spacing="1">LOCAL FILE</text>
+      <g fill="none" stroke="#ffc76d" stroke-width="2.5">
+        <path d="M385 132h57l25 25v78h-82zM442 132v25h25M402 179h47M402 195h47M402 211h29"/>
+      </g>
+      <text x="424" y="278" text-anchor="middle" fill="#b2c8dc" font-size="17">Your computer</text>
+    </g>
+    <path d="M79 610H1520" stroke="#36596d"/>
+    <text x="79" y="644" fill="#a8bfd3" font-size="14" letter-spacing="1">NATIVE QT DESKTOP / UBUNTU LINUX</text>
+    <text x="1520" y="644" fill="#60e0d9" font-size="14" text-anchor="end">EXISTING SNAPSHOTS · INDIVIDUAL FILES</text>
+  </g>
+</svg>
