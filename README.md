@@ -103,6 +103,16 @@ qemu-img --help
 
 The QEMU supported-format list must include `rbd`. Run the desktop application as your normal user. Do not solve an appliance or Ceph permission failure by running the entire interface as root.
 
+On the checked host, the first appliance self-test failed because the kernels under `/boot` were readable only by root. The test passed with an unmodified, readable copy of the official Ubuntu `linux-image-7.0.0-44-generic` package's kernel and the matching installed modules. If your host has the same restriction, point supermin at a readable matching kernel copy when starting the app:
+
+```bash
+SUPERMIN_KERNEL=/path/to/readable/vmlinuz-7.0.0-44-generic \
+SUPERMIN_MODULES=/lib/modules/7.0.0-44-generic \
+./build/bin/CephFileRescue
+```
+
+Use the version matching your available kernel and modules. This does not change the running host kernel or require broader permissions for the desktop application.
+
 Ordinary Release builds use `LOGS=OFF`. For an explicitly chosen diagnostic build, configure with `-DLOGS=ON`; reset it with `cmake -S . -B build -DLOGS=OFF` and rebuild. The current application returns functional errors to the interface and does not create persistent diagnostic logs or store raw keys.
 
 ## Supported sources
@@ -146,7 +156,7 @@ Do not edit or replace a confirmed local destination while a transfer is running
 
 ## Verification
 
-**Checked:** Release configure/build with `LOGS=OFF`; launch of the actual Qt application; the connection dialog, missing-configuration error and font-size controls; seven focused cases covering completed local output, confirmed replacement and changed destinations, cancellation/size mismatch, no-clobber publication, exact filename identity, real helper startup/cancellation and persisted font bounds.
+**Checked:** Release configure/build with `LOGS=OFF`; launch of the actual Qt application; the connection dialog, missing-configuration error and font-size controls; the minimum 1100 x 760 window with all three text-size offsets at +4; seven focused cases covering completed local output, confirmed replacement and changed destinations, cancellation/size mismatch, no-clobber publication, exact filename identity, real helper startup/cancellation and persisted font bounds. `libguestfs-test-tool` also completed its local appliance/disk self-test with the readable packaged kernel described above. QEMU's supported-format list includes `rbd`.
 
 **Not checked:** authentication to a live Ceph cluster, QEMU's opening/watch permissions for a real identity, ext4 browsing inside an actual RBD snapshot, or extraction after the file has been changed or removed from HEAD. No usable cluster configuration or live source was available. A successful browse/preview screenshot and completed RBD recovery screenshot are therefore not included; all three screenshots above show states that actually ran.
 
