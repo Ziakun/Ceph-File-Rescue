@@ -9,6 +9,7 @@
 <p align="center">
   <a href="#why-this-app">Why this app</a> ·
   <a href="#the-recovery-workflow">Recovery workflow</a> ·
+  <a href="#presentation">Presentation</a> ·
   <a href="#build-and-run">Build and run</a> ·
   <a href="#supported-sources">Supported sources</a> ·
   <a href="#verification">Verification</a>
@@ -23,6 +24,14 @@
 A configuration file has been changed or deleted in a running VM. Yesterday's snapshot still contains the version you need. Open that snapshot, browse its filesystem and save the file locally. You decide how to put the recovered file back into your working system.
 
 The application brings filesystem-level access into a focused graphical workflow. It uses native Ceph libraries for discovery and libguestfs with QEMU's RBD driver to read the selected snapshot. A small QEMU appliance interprets the filesystem; the original guest OS is not started.
+
+## How this project relates to Ceph
+
+Ceph File Rescue is a separate client application. It uses the original project's installed **librados** and **librbd** libraries to communicate with your Ceph cluster, discover sources and resolve their identities. **QEMU's existing RBD driver** supplies block reads to **libguestfs**, which interprets the filesystems inside the selected virtual disk.
+
+The repository does not fork, replace or modify `ceph/ceph`. A Ceph cluster must already exist and remain reachable; installing this desktop app does not create one. During normal recovery the app contacts that configured cluster. It does not need to contact the upstream GitHub repository to recover a file.
+
+The application owns the graphical recovery workflow and local output handling. Ceph owns the distributed storage, QEMU owns the RBD block driver, and libguestfs owns filesystem discovery and access. All of these runtime libraries remain separate installed dependencies.
 
 | An earlier point in time | One file to your computer | Your current VM stays as it is |
 | --- | --- | --- |
@@ -51,13 +60,55 @@ The selected snapshot stays visible. **Details** exposes copyable cluster FSID, 
 
 **Cancel** stops the session helper and its appliance, removes its partial output and leaves the chosen destination unpublished. Reconnect to continue with a new session.
 
+### What happens at each step
+
+| Step | What you choose | What the application actually does | Visible result |
+| --- | --- | --- | --- |
+| Connect | A saved profile or a configuration path and CephX identity | Starts the owned helper, loads the configuration, connects with librados and requests the visible pools | Connected state, an empty pool list, or a connection/configuration error |
+| Pool | A pool from the default namespace path | Opens a native pool context and lists RBD images | Image choices or an access/empty result |
+| Image | An existing image | Opens it read-only, checks the RBD image format and lists user snapshots | Snapshot names with timestamps, or no available snapshots |
+| Snapshot | An existing user snapshot | Refreshes native identities, rejects a qcow2 container, adds the encoded snapshot source to libguestfs and launches its direct QEMU appliance | Detected filesystems or a source/appliance error |
+| Filesystem | A detected ext4 device | Mounts it with `ro,noload` and reads its root directory | A file list relative to that filesystem |
+| File | A regular file in the list | Reads bounded preview data; it keeps the exact guest path separate from its displayed name | Plain text, a truncation note, or a binary-content message |
+| Save | A local destination | Downloads to an owned partial file, checks completion and byte count, then finalizes the selected output | A real success state and containing-folder action, or a failure/cancellation state |
+
+Changing a source while it is open starts with closing that session. A hidden popup, search query or font-size change does not deliberately choose a different source. **Back** returns to a successfully opened directory; **Up** moves toward the selected filesystem's root. The path field never claims that independent devices form a reconstructed complete VM filesystem.
+
+### Preview, filenames and large files
+
+The preview helps identify a small configuration or text document. It reads no more than 64 KiB, renders plain UTF-8 text and does not execute guest programs. Saving a large regular file downloads its complete contents; the preview limit does not become an output limit.
+
+Filesystem filenames need not be valid display text. Internally, the application carries the original path bytes separately from the visible name. Two names that look the same after a lossy display conversion still refer to separate rows and exact source paths.
+
+Directory loading is lazy: opening a directory does not trigger a scan of the entire disk. libguestfs returns a whole directory within its API/protocol limit, and the application requests entry metadata in batches. Qt creates the visible row delegates. The filename filter works on that current directory; it is not a disk-wide search or unlimited remote paging.
+
 ## Connect using your existing Ceph configuration
 
 The desktop host needs network access to the configured monitor **and OSD** addresses. Monitor reachability alone does not establish that image data is readable.
 
 In **Configure**, enter an absolute configuration path, for example `/etc/ceph/ceph.conf`, and a full CephX identity such as `client.rescue`. Keep credentials in the existing keyring referenced by that configuration. Only the profile name, configuration path and identity are stored in QSettings; keys are not saved by the application.
 
+A configuration supplied by your cluster administrator might have this structure. The monitor placeholder must be replaced with that cluster's actual configured addresses; this is a structural example, not a tested cluster configuration:
+
+```ini
+[global]
+mon_host = <monitor addresses supplied by your administrator>
+
+[client.rescue]
+keyring = /etc/ceph/ceph.client.rescue.keyring
+```
+
+The normal desktop user must be able to read the selected configuration and its referenced keyring. Enter the full `client.rescue` identity in the app; the transport supplies the corresponding `rescue` user ID to QEMU. The supported identity field accepts the `client.name` form using letters, digits, dot, underscore and hyphen.
+
 Native discovery and QEMU use the same configuration and identity. Successful pool/image discovery does not prove that QEMU can open the selected snapshot. Some QEMU/librbd combinations register an image watch and require permissions beyond data reads. No CephX permission profile has been verified against a live cluster here. Have the administrator diagnose the intended identity; the application never changes capabilities or asks for global administrator access.
+
+The helper receives a scoped environment. It removes inherited Ceph/libguestfs override variables that could silently select a different connection path. Raw keys are not placed into libguestfs secret parameters or saved profile fields. Error messages avoid echoing configuration contents and raw backend command output.
+
+### Source identity and changes during a session
+
+The source selection carries its cluster FSID, pool ID, image ID, snapshot ID and original names. The native reader reopens the source by name for identity comparisons around opening and filesystem operations. A changed or unavailable identity invalidates the session rather than publishing results under the old selection.
+
+This does not make the QEMU source permanently ID-pinned. Its supported opening path uses image and snapshot names. Do not rename, delete or recreate the source objects during recovery. The app detects observed changes and missing snapshots, but it does not claim to eliminate every race between independent cluster operations.
 
 <p align="center">
   <img src="docs/screenshots/connection.png" alt="Connection dialog with a configuration path and CephX identity, without a raw key field" width="100%">
@@ -115,6 +166,34 @@ Use the version matching your available kernel and modules. This does not change
 
 Ordinary Release builds use `LOGS=OFF`. For an explicitly chosen diagnostic build, configure with `-DLOGS=ON`; reset it with `cmake -S . -B build -DLOGS=OFF` and rebuild. The current application returns functional errors to the interface and does not create persistent diagnostic logs or store raw keys.
 
+## Architecture and data handling
+
+The C++20 application contains the QML workspace and an internal helper mode. The UI starts that helper automatically through private process pipes. The helper owns native Ceph and libguestfs handles and executes session requests sequentially, so filesystem I/O and appliance startup do not run on the GUI thread. There is no separate database server or persistent application service to start manually.
+
+| Boundary | Owner and behavior |
+| --- | --- |
+| UI and presentation state | Product-owned dark QML controls, file selection, details, bounded preview and QSettings for non-secret profile references and text sizes |
+| Native Ceph access | RAII-owned librados/librbd handles for connection, discovery, format checks, snapshot identity and the encoded RBD source |
+| Filesystem engine | One libguestfs handle with the direct backend, a raw read-only drive and read-only ext4 mounts |
+| Worker transport | Structured requests over private pipes, one pending operation, bounded responses, timeouts and owned process-group cleanup |
+| Local output | A unique partial file in the destination directory, a held descriptor, completion/size checks and controlled finalization |
+
+The source drive uses `readonly=true`: appliance-side writes go into a disposable local overlay. The ext4 mount uses `ro,noload` to avoid journal replay. The code does not invoke source-data writes, rollback, snapshot creation or repair. A client may still register normal image-watch metadata while opening or closing the source; that is why the permission discussion distinguishes logical data reads from watch requirements.
+
+### How a local save finishes
+
+The UI reserves a unique partial file in the destination directory and keeps its descriptor open. The helper downloads to that exact file through `/proc`, so a freely replaceable temporary pathname does not choose the output inode. After download succeeds, the UI checks the final expected byte count and syncs the data before finalization.
+
+A new destination uses a no-clobber rename. An existing regular file requires confirmation and an observed identity/size/modification-time recheck. The application preserves the original modification time when the host permits it. The check is a byte-count check, not a full-image hash comparison, and the application does not promise full ACL, ownership or extended-attribute restoration.
+
+Cancellation or a normal failure discards the owned partial output. A host or application crash may leave an orphaned partial file. Such a file does not count as a successful recovered destination and does not imply a resumable job.
+
+### Progress, timeouts and cleanup
+
+Opening, mounting, directory loading and preview use named stages when a meaningful percentage is unavailable. Transfer progress comes from real libguestfs events. The normal helper request deadline is 60 seconds, snapshot opening allows 180 seconds, and a file download remains cancellable without an invented fixed completion percentage. Native monitor and OSD operation timeouts are configured separately.
+
+The helper runs in a private process group with its appliance children. Closing or cancelling a session targets that group, cleans the session's owned resources and leaves unrelated QEMU processes alone. Cancel closes the session; reconnecting begins a fresh recovery attempt.
+
 ## Supported sources
 
 | Area | First-version contract |
@@ -163,3 +242,13 @@ Do not edit or replace a confirmed local destination while a transfer is running
 These checks do not establish production reliability or performance superiority. Existing tools such as `guestfish` and `virt-copy-out` already provide extraction in other workflows; this application's value is the focused native graphical path for existing RBD snapshots.
 
 For component ownership and the source/output contracts, see [How recovery works](docs/architecture.md). Relevant upstream references: [Ceph QEMU/RBD syntax](https://docs.ceph.com/en/tentacle/rbd/qemu-rbd/), [RBD snapshot consistency](https://docs.ceph.com/en/tentacle/rbd/rbd-snapshot/), [libguestfs API](https://libguestfs.org/guestfs.3.html) and [appliance architecture](https://libguestfs.org/guestfs-internals.1.html).
+
+## Presentation
+
+<p align="center">
+  <a href="docs/presentation/cephFileRescueOverview.pdf"><img src="docs/presentation/overviewCover.png" alt="Cover of the detailed Ceph File Rescue presentation" width="100%"></a>
+</p>
+
+The detailed [PDF presentation](docs/presentation/cephFileRescueOverview.pdf) explains the use case, relationship to Ceph, full recovery workflow, supported sources, credential path, identity checks, file publication, architecture, build environment and verification boundaries. An [editable PowerPoint copy](docs/presentation/cephFileRescueOverview.pptx) accompanies it.
+
+The README remains readable directly on the project page even when a viewer cannot display the PDF. Its diagrams are conceptual explanations; its three application screenshots show actual running states and carry explicit captions.
