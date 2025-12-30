@@ -19,11 +19,48 @@
 
 ## Why this app
 
-**Ceph File Rescue copies an existing file from an existing Ceph RBD snapshot to your local computer.**
+**Recover one file from a Ceph RBD snapshot without manually mapping and mounting a virtual disk.**
 
-A configuration file has been changed or deleted in a running VM. Yesterday's snapshot still contains the version you need. Open that snapshot, browse its filesystem and save the file locally. You decide how to put the recovered file back into your working system.
+You need an older version of a file. Ceph has the snapshot containing it. Getting that file onto your computer still requires opening the virtual disk and finding the right filesystem inside it.
 
-The application brings filesystem-level access into a focused graphical workflow. It uses native Ceph libraries for discovery and libguestfs with QEMU's RBD driver to read the selected snapshot. A small QEMU appliance interprets the filesystem; the original guest OS is not started.
+Ceph File Rescue brings those steps into one desktop window: choose a snapshot, browse its files, preview the file you need and save it locally.
+
+### When you need it
+
+A configuration file inside a VM has been overwritten during an update. A deployment has replaced a working script. Someone has deleted a document that still exists in an earlier snapshot.
+
+Meanwhile, the VM has accumulated newer data that you need to keep. Rolling the whole disk back would also replace changes made since the snapshot. You only need the old file, so you can inspect it, compare versions or put it back yourself. [Ceph snapshot and rollback documentation](https://docs.ceph.com/en/tentacle/rbd/rbd-snapshot/).
+
+**For example:** yesterday's snapshot contains the working service configuration. Today's VM contains newer application data. Open yesterday's snapshot, save the configuration to your computer and leave the current VM disk as it is.
+
+The snapshot must already contain the file you want to recover.
+
+### The manual route with Ceph's RBD tools
+
+RBD provides block-level access to images and snapshots. It does not interpret the filesystems or files stored inside a VM disk. [Ceph RBD documentation](https://docs.ceph.com/en/tentacle/rbd/rbd-snapshot/).
+
+For a straightforward Linux disk, a manual recovery through host device mapping involves:
+
+1. Find the pool, image and snapshot containing the required version.
+2. Map that snapshot as a read-only block device using `rbd device map` or `rbd-nbd`.
+3. Inspect the disk layout and identify the partition containing the file.
+4. Create a mount point and mount the filesystem with appropriate read-only options.
+5. Find the file and copy it to your destination.
+6. Unmount the filesystem and remove the device mapping.
+
+Ceph documents snapshot mapping and unmapping separately from filesystem access. For ext4, preventing journal replay also requires attention to mount options such as `ro,noload`. [RBD mapping commands](https://docs.ceph.com/en/tentacle/man/8/rbd/), [ext4 mount options](https://www.kernel.org/doc/html/latest/admin-guide/ext4.html#options).
+
+### The same task in Ceph File Rescue
+
+**Connect → choose pool, image and snapshot → open an ext4 filesystem → find and preview the file → Save.**
+
+The application handles filesystem discovery, read-only access and session cleanup. You browse folders visually and choose where the recovered file should go. There is no host block-device mapping or mount point to manage manually.
+
+The workflow reads the existing snapshot without rolling back the VM, creating a Ceph clone or exporting the entire disk.
+
+Existing tools such as `guestfish` and `virt-copy-out` also support file extraction. Ceph File Rescue provides a graphical workflow for selecting an RBD snapshot and finding the file inside it. [virt-copy-out documentation](https://libguestfs.org/virt-copy-out.1.html).
+
+The application uses native Ceph libraries for discovery and libguestfs with QEMU's RBD driver to read the selected snapshot. A small QEMU appliance interprets the filesystem; the original guest OS is not started.
 
 ## How this project relates to Ceph
 
